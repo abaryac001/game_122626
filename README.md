@@ -9,9 +9,10 @@ synthesized sound via the Web Audio API — no assets, no backend.
 
 ## Games
 
-| Game | Sanskrit name | Description |
-|------|---------------|-------------|
-| Ahi | अहि — "the seizer" | Classic Snake: wrap-around board, obstacles mode, synthesized SFX |
+| Game | Sanskrit name | Route | Description |
+|------|---------------|-------|-------------|
+| Ahi | अहि — "the seizer" | `#/ahi` | Classic Snake: wrap-around board, obstacles mode, synthesized SFX |
+| Gulli Danda | गुल्ली डंडा — "India's desi cricket" | `#/gulli-danda` | Time your swing, advance down the village field, race the CPU to 50 |
 
 ## Development
 

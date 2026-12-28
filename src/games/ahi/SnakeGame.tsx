@@ -302,7 +302,7 @@ export default function SnakeGame() {
     return () => window.removeEventListener('keydown', onKey)
   }, [setStatusBoth, start, toggleMute])
 
-  const draw = useCallback(() => {
+  function draw() {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
@@ -406,7 +406,7 @@ export default function SnakeGame() {
         ctx.fill()
       }
     }
-  }, [])
+  }
 
   return (
     <div className="snake-game">

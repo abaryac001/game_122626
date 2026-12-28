@@ -1,13 +1,23 @@
-import SnakeGame from './components/SnakeGame'
+import PortalHome from './portal/PortalHome'
+import PortalNav from './portal/PortalNav'
+import { findGame } from './portal/GameRegistry'
+import { useHashRoute } from './portal/useHashRoute'
 import './App.css'
 
 function App() {
+  const route = useHashRoute()
+  const game = route === '/' ? undefined : findGame(route)
+
+  if (!game) {
+    return <PortalHome />
+  }
+
+  const GameComponent = game.component
   return (
-    <main className="app">
-      <h1>Kautuka</h1>
-      <p className="tagline">Ahi — the serpent's game</p>
-      <SnakeGame />
-    </main>
+    <div className="game-page">
+      <PortalNav />
+      <GameComponent />
+    </div>
   )
 }
 
