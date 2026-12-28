@@ -3,6 +3,6 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/game_122626/',
+  base: '/kautuka/',
   plugins: [react()],
 })

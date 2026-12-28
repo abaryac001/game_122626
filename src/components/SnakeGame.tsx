@@ -452,7 +452,7 @@ export default function SnakeGame() {
           <div className="overlay">
             {status === 'idle' && (
               <>
-                <p className="overlay-title">Snake</p>
+                <p className="overlay-title">Ahi</p>
                 <p>
                   {mode === 'obstacles'
                     ? 'Avoid the purple blocks'

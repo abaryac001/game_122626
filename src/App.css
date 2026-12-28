@@ -15,6 +15,13 @@
   color: #e6e6e6;
 }
 
+.tagline {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: #6b7280;
+  letter-spacing: 0.5px;
+}
+
 .snake-game {
   display: flex;
   flex-direction: column;
