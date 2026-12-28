@@ -56,7 +56,9 @@ export default function GulliDandaGame() {
 
   const heldRef = useRef(false)
   const aimRef = useRef(0)
+  const pausedRef = useRef(false)
   const [muted, setMuted] = useState(false)
+  const [paused, setPaused] = useState(false)
   const [hud, setHud] = useState<Hud | null>(null)
   const lastOutcomeRef = useRef<Outcome | null>(null)
   const lastPhaseRef = useRef<GameState['phase']>('idle')
@@ -76,9 +78,33 @@ export default function GulliDandaGame() {
     }
   }, [])
 
+  const pauseToggle = useCallback(() => {
+    const s = stateRef.current!
+    if (s.phase === 'idle' || s.phase === 'gameover') return
+    pausedRef.current = !pausedRef.current
+    setPaused(pausedRef.current)
+    heldRef.current = false
+  }, [])
+
+  const stop = useCallback(() => {
+    stateRef.current = createGame(stateRef.current!.best)
+    heldRef.current = false
+    pausedRef.current = false
+    setPaused(false)
+    aimRef.current = 0
+  }, [])
+
+  const exitToPortal = useCallback(() => {
+    window.location.hash = '#/'
+  }, [])
+
   // Keyboard controls
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (pausedRef.current) {
+        if (e.code === 'KeyP') pauseToggle()
+        return
+      }
       if (e.code === 'Space') {
         e.preventDefault()
         const s = stateRef.current!
@@ -98,6 +124,8 @@ export default function GulliDandaGame() {
         aimRef.current = Math.min(1, aimRef.current + 0.12)
       } else if (e.code === 'Enter') {
         begin()
+      } else if (e.code === 'KeyP') {
+        pauseToggle()
       } else if (e.code === 'KeyM') {
         toggleMute()
       }
@@ -115,11 +143,12 @@ export default function GulliDandaGame() {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
     }
-  }, [begin, toggleMute])
+  }, [begin, toggleMute, pauseToggle])
 
   // Pointer controls (press & hold on canvas = charge, release = swing)
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (pausedRef.current) return
       const s = stateRef.current!
       const rect = e.currentTarget.getBoundingClientRect()
       const scaleX = VIEW_W / rect.width
@@ -139,6 +168,7 @@ export default function GulliDandaGame() {
   )
 
   const onPointerUp = useCallback(() => {
+    if (pausedRef.current) return
     if (heldRef.current) {
       heldRef.current = false
       playerRelease(stateRef.current!)
@@ -148,6 +178,7 @@ export default function GulliDandaGame() {
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (pausedRef.current) return
       const rect = e.currentTarget.getBoundingClientRect()
       const scaleX = VIEW_W / rect.width
       const px = (e.clientX - rect.left) * scaleX
@@ -165,7 +196,9 @@ export default function GulliDandaGame() {
       const s = stateRef.current!
       const dt = Math.min(50, last === 0 ? 16 : t - last)
       last = t
-      update(s, { held: heldRef.current, aim: aimRef.current }, dt)
+      if (!pausedRef.current) {
+        update(s, { held: heldRef.current, aim: aimRef.current }, dt)
+      }
 
       // SFX on outcome / phase transitions
       if (s.outcome && s.outcome !== lastOutcomeRef.current) {
@@ -237,14 +270,35 @@ export default function GulliDandaGame() {
         <span className="gd-score cpu">
           {hud?.ai ?? 0} CPU
         </span>
-        <button
-          type="button"
-          className="gd-mute"
-          onClick={toggleMute}
-          aria-label={muted ? 'Unmute' : 'Mute'}
-        >
-          {muted ? '🔇' : '🔊'}
-        </button>
+        <div className="gd-controls">
+          <button
+            type="button"
+            className="gd-ctrl"
+            onClick={pauseToggle}
+            disabled={hud?.phase === 'idle' || hud?.phase === 'gameover'}
+          >
+            {paused ? 'Resume' : 'Pause'}
+          </button>
+          <button
+            type="button"
+            className="gd-ctrl"
+            onClick={stop}
+            disabled={hud?.phase === 'idle'}
+          >
+            Stop
+          </button>
+          <button type="button" className="gd-ctrl" onClick={exitToPortal}>
+            Exit
+          </button>
+          <button
+            type="button"
+            className="gd-mute"
+            onClick={toggleMute}
+            aria-label={muted ? 'Unmute' : 'Mute'}
+          >
+            {muted ? '🔇' : '🔊'}
+          </button>
+        </div>
       </div>
 
       <div className="gd-subhud">
@@ -297,6 +351,23 @@ export default function GulliDandaGame() {
             <p className="gd-overlay-action">Press Space to play</p>
           </div>
         )}
+        {paused && (
+          <div className="gd-overlay">
+            <p className="gd-overlay-title">Paused</p>
+            <div className="overlay-actions">
+              <button type="button" className="gd-btn" onClick={pauseToggle}>
+                Resume
+              </button>
+              <button
+                type="button"
+                className="gd-btn ghost"
+                onClick={exitToPortal}
+              >
+                Exit
+              </button>
+            </div>
+          </div>
+        )}
         {hud?.phase === 'gameover' && (
           <div className="gd-overlay">
             <p className="gd-overlay-title">
@@ -305,9 +376,18 @@ export default function GulliDandaGame() {
             <p>
               Final: {hud.player} — {hud.ai}
             </p>
-            <button type="button" className="gd-btn" onClick={begin}>
-              Play again
-            </button>
+            <div className="overlay-actions">
+              <button type="button" className="gd-btn" onClick={begin}>
+                Play again
+              </button>
+              <button
+                type="button"
+                className="gd-btn ghost"
+                onClick={exitToPortal}
+              >
+                Exit
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -327,7 +407,7 @@ export default function GulliDandaGame() {
       </details>
       <p className="gd-hint">
         Hold Space / press &amp; hold to charge · release in the green window to hit · ← → or
-        pointer to aim · M to mute
+        pointer to aim · P to pause · M to mute
       </p>
     </div>
   )

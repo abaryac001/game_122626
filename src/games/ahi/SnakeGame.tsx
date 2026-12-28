@@ -182,6 +182,20 @@ export default function SnakeGame() {
     })
   }, [])
 
+  const pauseToggle = useCallback(() => {
+    if (statusRef.current === 'running') setStatusBoth('paused')
+    else if (statusRef.current === 'paused') setStatusBoth('running')
+  }, [setStatusBoth])
+
+  const stop = useCallback(() => {
+    reset()
+    setStatusBoth('idle')
+  }, [reset, setStatusBoth])
+
+  const exitToPortal = useCallback(() => {
+    window.location.hash = '#/'
+  }, [])
+
   const step = useCallback(() => {
     const snake = snakeRef.current
     const queued = dirQueueRef.current.shift()
@@ -292,6 +306,8 @@ export default function SnakeGame() {
         if (statusRef.current === 'running') setStatusBoth('paused')
         else if (statusRef.current === 'paused') setStatusBoth('running')
         else start()
+      } else if (e.code === 'KeyP') {
+        pauseToggle()
       } else if (e.code === 'Enter' && statusRef.current !== 'running') {
         start()
       } else if (e.code === 'KeyM') {
@@ -300,7 +316,7 @@ export default function SnakeGame() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [setStatusBoth, start, toggleMute])
+  }, [setStatusBoth, start, toggleMute, pauseToggle])
 
   function draw() {
     const canvas = canvasRef.current
@@ -433,6 +449,35 @@ export default function SnakeGame() {
           <button
             type="button"
             className="icon-btn"
+            onClick={pauseToggle}
+            disabled={status === 'idle' || status === 'gameover'}
+            aria-label={status === 'paused' ? 'Resume' : 'Pause'}
+            title={status === 'paused' ? 'Resume (Space)' : 'Pause (Space)'}
+          >
+            {status === 'paused' ? '▶' : '⏸'}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={stop}
+            disabled={status === 'idle'}
+            aria-label="Stop"
+            title="Stop and reset"
+          >
+            ⏹
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={exitToPortal}
+            aria-label="Exit to portal"
+            title="Back to Kautuka"
+          >
+            ✕
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
             onClick={toggleMute}
             aria-label={muted ? 'Unmute' : 'Mute'}
             title={muted ? 'Unmute (M)' : 'Mute (M)'}
@@ -461,11 +506,39 @@ export default function SnakeGame() {
                 <p>Press Space or an arrow key to start</p>
               </>
             )}
-            {status === 'paused' && <p className="overlay-title">Paused</p>}
+            {status === 'paused' && (
+              <>
+                <p className="overlay-title">Paused</p>
+                <div className="overlay-actions">
+                  <button type="button" className="overlay-btn" onClick={pauseToggle}>
+                    Resume
+                  </button>
+                  <button
+                    type="button"
+                    className="overlay-btn ghost"
+                    onClick={exitToPortal}
+                  >
+                    Exit
+                  </button>
+                </div>
+              </>
+            )}
             {status === 'gameover' && (
               <>
                 <p className="overlay-title">Game Over</p>
                 <p>Score: {score}</p>
+                <div className="overlay-actions">
+                  <button type="button" className="overlay-btn" onClick={start}>
+                    Play again
+                  </button>
+                  <button
+                    type="button"
+                    className="overlay-btn ghost"
+                    onClick={exitToPortal}
+                  >
+                    Exit
+                  </button>
+                </div>
                 <p>Press Enter to play again</p>
               </>
             )}
@@ -473,7 +546,7 @@ export default function SnakeGame() {
         )}
       </div>
       <p className="hint">
-        Arrows / WASD to move · Space to pause · Enter to restart · M to mute
+        Arrows / WASD to move · Space or P to pause · Enter to restart · M to mute
       </p>
     </div>
   )
